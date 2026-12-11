@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shalima Reception – Ali Ahmad Mir</title>
-<meta name="description" content="Mr. Manzoor Ahmad Mir &amp; Family invite you to the Shalima reception · Sunday, 27 December 2026 · 7:30 to 10:00 pm · Gold Canyon Marquee, I-14/4, Islamabad">
+<meta name="description" content="Mr. Manzoor Ahmad Mir &amp; Family invite you to the Shalima reception · Sunday, 27 December 2026 · 7:30 pm · Gold Canyon Marquee, I-14/4, Islamabad">
 <meta property="og:title" content="Shalima Reception – Ali Ahmad Mir">
-<meta property="og:description" content="Sunday, 27 December 2026 · 7:30 to 10:00 pm · Gold Canyon Marquee, I-14/4, Islamabad">
+<meta property="og:description" content="Sunday, 27 December 2026 · 7:30 pm · Gold Canyon Marquee, I-14/4, Islamabad">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aliahmadmeerr.github.io/walima/">
 <meta property="og:image" content="https://aliahmadmeerr.github.io/walima/preview.jpg">
@@ -156,8 +156,8 @@ body.ur [data-en],body:not(.ur) [data-ur]{display:none!important}
   <svg class="orn" viewBox="0 0 170 16" aria-hidden="true"><path d="M0 8H68M102 8H170" stroke="#B8913F"/><path d="M85 1L92 8L85 15L78 8Z" fill="none" stroke="#D4AF5C"/><circle cx="85" cy="8" r="2" fill="#D4AF5C"/></svg>
   <h2 data-en>Sunday, 27 December 2026</h2>
   <h2 data-ur lang="ur">بروز اتوار، ۲۷ دسمبر ۲۰۲۶ء</h2>
-  <div class="when" data-en>7:30 to 10:00 pm</div>
-  <div class="when" data-ur lang="ur">شام ساڑھے سات بجے تا رات دس بجے</div>
+  <div class="when" data-en>7:30 pm</div>
+  <div class="when" data-ur lang="ur">شام ساڑھے سات بجے</div>
   <div class="tick" id="tick">
     <div class="cell"><div class="num" id="d">--</div><div class="unit"><span data-en>Days</span><span data-ur lang="ur">دن</span></div></div>
     <div class="cell"><div class="num" id="h">--</div><div class="unit"><span data-en>Hours</span><span data-ur lang="ur">گھنٹے</span></div></div>
@@ -274,8 +274,13 @@ function startDaf(){try{ctx=new (window.AudioContext||window.webkitAudioContext)
   master.gain.linearRampToValueAtTime(.8,ctx.currentTime+2);next=ctx.currentTime+.6;schedule();timer=setInterval(schedule,400)}catch(e){}}
 /* ---- the nasheed (falls back to the daf rhythm if the file cannot play) ---- */
 const au=new Audio('nasheed.mp3');au.loop=true;au.preload='auto';let useAu=false,started=false;
-function startMusic(){if(started)return;started=true;au.volume=0;
-  const p=au.play();(p&&p.then?p:Promise.resolve()).then(()=>{useAu=true;let v=0;const f=setInterval(()=>{v=Math.min(.85,v+.05);au.volume=v;if(v>=.85)clearInterval(f)},120)}).catch(()=>startDaf())}
+function playAu(){const p=au.play();(p&&p.then?p:Promise.resolve()).then(()=>{if(useAu)return;useAu=true;if(ctx){try{ctx.close()}catch(e){}ctx=null}
+  let v=au.volume;const f=setInterval(()=>{v=Math.min(.85,v+.05);au.volume=v;if(v>=.85)clearInterval(f)},120)}).catch(()=>{})}
+function startMusic(){if(started)return;started=true;au.volume=0;playAu()}
+/* if the phone blocked the first try, every later tap tries again */
+['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(started&&!muted&&(!useAu||au.paused))playAu()},{passive:true}));
+au.addEventListener('error',()=>{if(!useAu&&!ctx)startDaf()});
+document.addEventListener('visibilitychange',()=>{if(!useAu||muted)return;if(document.hidden)au.pause();else playAu()});
 $('mute').addEventListener('click',()=>{if(!started){startMusic();return}muted=!muted;
   if(useAu){au.muted=muted}else if(ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.linearRampToValueAtTime(muted?0:.8,ctx.currentTime+.4)}
   $('wave').style.opacity=muted?.15:1});
