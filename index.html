@@ -168,6 +168,28 @@ body.ur [data-en],body:not(.ur) [data-ur]{display:none!important}
 </section>
 
 <style>
+.guest{text-align:center;padding-block:18px 4px}
+.guest .card{max-width:380px;margin:0 auto;padding:18px 16px 16px;border:1px solid rgba(184,145,63,.5);border-radius:120px 120px 8px 8px;background:rgba(255,255,255,.7);box-shadow:0 4px 14px rgba(138,106,36,.08)}
+.guest .lbl{font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--goldt);font-weight:600}
+.guest .lbl[lang=ur]{letter-spacing:0;font-size:15px;line-height:2}
+.guest .gn{font-size:25px;font-weight:600;color:var(--rose);line-height:1.2;margin-top:4px}
+.guest .gn[lang=ur]{font-size:20px;line-height:2.1;margin-top:0}
+.guest .gt{font-size:17px;font-style:italic;color:var(--soft)}
+.guest .gt[lang=ur]{font-style:normal;font-size:14px}
+</style>
+<section class="guest wrap reveal">
+  <div class="card">
+    <svg class="orn" viewBox="0 0 170 16" aria-hidden="true"><path d="M0 8H68M102 8H170" stroke="#B8913F"/><path d="M85 1L92 8L85 15L78 8Z" fill="none" stroke="#D4AF5C"/><circle cx="85" cy="8" r="2" fill="#D4AF5C"/></svg>
+    <div class="lbl" data-en>Chief Guest</div>
+    <div class="lbl" data-ur lang="ur">مہمانِ خصوصی</div>
+    <div class="gn" data-en>Mr. Sher Jahan Mir</div>
+    <div class="gn" data-ur lang="ur">جناب شیر جہاں میر</div>
+    <div class="gt" data-en>Former Chief Minister, Gilgit-Baltistan</div>
+    <div class="gt" data-ur lang="ur">سابق وزیرِ اعلیٰ گلگت بلتستان</div>
+  </div>
+</section>
+
+<style>
 .venue{text-align:center;padding-block:26px}
 .pin{width:72px;height:72px;margin:0 auto 10px}
 .place{font-size:22px;font-weight:600;color:var(--goldt)}
