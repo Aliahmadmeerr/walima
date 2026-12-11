@@ -95,7 +95,7 @@ body.ur [data-en],body:not(.ur) [data-ur]{display:none!important}
 <button class="mute" id="mute" aria-label="Mute or unmute music"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
 
 <canvas id="fx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15"></canvas>
-<div class="taphint" id="taphint">Tap anywhere to shower rose petals</div>
+<div class="taphint" id="taphint">Tap anywhere for rose petals</div>
 <main id="main">
 <section class="hero wrap">
   <div class="bism" lang="ar" dir="rtl">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</div>
@@ -245,31 +245,47 @@ $('mute').addEventListener('click',()=>{if(!started){startMusic();return}muted=!
   if(useAu){au.muted=muted}else if(ctx){master.gain.cancelScheduledValues(ctx.currentTime);master.gain.linearRampToValueAtTime(muted?0:.8,ctx.currentTime+.4)}
   $('wave').style.opacity=muted?.15:1});
 
-/* ---- rose petals ---- */
-const cv=$('fx'),cx=cv.getContext('2d');let W=0,H=0,DPR=1,parts=[],running=false;
+/* ---- rose petals and side fireworks ---- */
+const cv=$('fx'),cx=cv.getContext('2d');let W=0,H=0,DPR=1,parts=[],rockets=[],sparks=[],running=false,lastSide=0;
 function size(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
 size();addEventListener('resize',size);
 const PET=[['#8E1B2E','#C9364F'],['#A3213A','#D9506A'],['#B8314B','#E7798C'],['#C2405A','#F0A0AF'],['#7A1426','#B72B45']];
 function petal(x,y,burst){const a=Math.random()*Math.PI*2,sp=burst?2+Math.random()*4:0;
   parts.push({x,y,vx:Math.cos(a)*sp+(Math.random()-.5)*.6,vy:(burst?Math.sin(a)*sp-2:0)+.6+Math.random()*.8,r:6+Math.random()*6,rot:Math.random()*6.3,vr:(Math.random()-.5)*.12,
     sw:Math.random()*6.3,c:PET[(Math.random()*PET.length)|0],life:0})}
-function shower(n){for(let i=0;i<n;i++)setTimeout(()=>petal(Math.random()*W,-20-Math.random()*40,false),i*18)}
+function sideW(){return Math.max(W*.2,(W-600)/2)}
+function sideX(){const w=sideW();return Math.random()<.5?Math.random()*w:W-Math.random()*w}
+function shower(n){for(let i=0;i<n;i++)setTimeout(()=>petal(i%3?sideX():Math.random()*W,-20-Math.random()*40,false),i*35)}
 function drawPetal(p){const r=p.r;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.scale(1,.6+.4*Math.sin(p.sw*2));
   const g=cx.createRadialGradient(0,r*.9,1,0,0,r*1.3);g.addColorStop(0,p.c[0]);g.addColorStop(1,p.c[1]);cx.fillStyle=g;cx.globalAlpha=.95;
   /* rose petal: a broad, slightly uneven rounded top, narrowing to the base */
   cx.beginPath();cx.moveTo(0,r);cx.bezierCurveTo(-r*1.1,r*.55,-r*1.0,-r*.85,-r*.15,-r*.98);cx.quadraticCurveTo(r*.25,-r*1.05,r*.55,-r*.8);cx.bezierCurveTo(r*1.05,-r*.4,r*.95,r*.55,0,r);cx.fill();
   cx.globalAlpha=.25;cx.strokeStyle='#5c0f1c';cx.lineWidth=.6;cx.beginPath();cx.moveTo(0,r*.9);cx.quadraticCurveTo(r*.1,0,0,-r*.6);cx.stroke();cx.restore()}
-function loop(){cx.clearRect(0,0,W,H);
+const FW=[['#C8962E','#E9B949'],['#D2385A','#F06A88'],['#B8913F','#D2385A'],['#9E2B44','#E8892B'],['#E8892B','#C8962E']];
+function rocket(){lastSide^=1;const w=sideW(),x=lastSide?W-w*(.25+Math.random()*.5):w*(.25+Math.random()*.5);
+  rockets.push({x,y:H+10,vy:-(6.5+Math.random()*2.5)*Math.min(1,H/700+.25),ty:H*(.12+Math.random()*.3),c:FW[(Math.random()*FW.length)|0],k:Math.min(1,w/140)})}
+function burst(r){const n=64;for(let i=0;i<n;i++){const a=i/n*Math.PI*2+Math.random()*.2,sp=(1.6+Math.random()*2.6)*(.65+.35*r.k);
+  sparks.push({x:r.x,y:r.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:55+Math.random()*30,c:Math.random()<.5?r.c[0]:r.c[1]})}}
+function fireworks(){
+  for(const r of rockets){r.y+=r.vy;r.vy+=.09;cx.globalAlpha=.9;cx.fillStyle=r.c[0];cx.beginPath();cx.arc(r.x,r.y,2,0,Math.PI*2);cx.fill();
+    cx.globalAlpha=.35;cx.fillRect(r.x-.75,r.y,1.5,14);if(r.y<=r.ty||r.vy>=-.5){r.dead=1;burst(r)}}
+  rockets=rockets.filter(r=>!r.dead);
+  for(const p of sparks){p.vx*=.975;p.vy=p.vy*.975+.035;p.x+=p.vx;p.y+=p.vy;p.life++;const a=1-p.life/p.max;
+    cx.globalAlpha=Math.max(0,a);cx.strokeStyle=p.c;cx.lineWidth=2.2;cx.lineCap='round';cx.beginPath();cx.moveTo(p.x-p.vx*4,p.y-p.vy*4);cx.lineTo(p.x,p.y);cx.stroke();
+    if(Math.random()<.08){cx.globalAlpha=a*.8;cx.fillStyle='#FFD36B';cx.fillRect(p.x-1.5,p.y-1.5,3,3)}}
+  sparks=sparks.filter(p=>p.life<p.max);cx.globalAlpha=1}
+function loop(){cx.clearRect(0,0,W,H);fireworks();
   for(const p of parts){p.vy=Math.min(p.vy+.04,1.6+p.r*.05);p.vx*=.985;p.sw+=.05;p.x+=p.vx+Math.sin(p.sw)*.6;p.y+=p.vy;p.rot+=p.vr;p.life++;drawPetal(p)}
   parts=parts.filter(p=>p.y<H+30&&p.life<1400);
-  if(parts.length)requestAnimationFrame(loop);else running=false}
+  if(parts.length||rockets.length||sparks.length)requestAnimationFrame(loop);else running=false}
 function go(){if(!running){running=true;requestAnimationFrame(loop)}}
 const calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.addEventListener('pointerdown',e=>{if(calm||!document.body.classList.contains('open'))return;if(e.target.closest('a,button'))return;
-  for(let i=0;i<26;i++)petal(e.clientX,e.clientY,true);document.body.classList.add('tapped');go()});
+  for(let i=0;i<12;i++)petal(e.clientX,e.clientY,true);document.body.classList.add('tapped');go()});
 $('open').addEventListener('click',()=>{startMusic();$('gate').classList.add('gone');
-  if(!calm){shower(220);go();setTimeout(()=>{shower(140);go()},4200);setTimeout(()=>{shower(100);go()},9000);
-    setInterval(()=>{if(document.hidden)return;for(let i=0;i<3;i++)petal(Math.random()*W,-20,false);go()},700)}
+  if(!calm){shower(60);go();setTimeout(()=>{shower(30);go()},4200);
+    setInterval(()=>{if(document.hidden)return;petal(sideX(),-20,false);go()},1500);
+    setTimeout(()=>{rocket();go()},900);setInterval(()=>{if(document.hidden)return;rocket();go()},1600)}
   requestAnimationFrame(()=>document.body.classList.add('open'));
   setTimeout(()=>document.body.classList.add('done'),window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:6200)});
 }
