@@ -69,7 +69,7 @@ button,a.btn{font:inherit}
 
 <style>
 .hero{padding-block:72px 6px;text-align:center}
-.bism{font:700 26px/1.6 Amiri,serif;color:var(--goldt);opacity:0;transition:opacity 1.2s 4.6s}
+.bism{font:700 26px/1.6 Amiri,serif;color:var(--goldt);opacity:0;transition:opacity 1.2s .3s}
 .open .bism{opacity:1}
 .draw{position:relative;width:min(330px,88vw);aspect-ratio:300/380;margin:6px auto 0}
 .draw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -79,10 +79,11 @@ button,a.btn{font:inherit}
 .open .arch2{animation-delay:1.3s,3.8s}
 @keyframes drawit{to{stroke-dashoffset:0}}
 @keyframes gild{to{stroke:var(--gold)}}
-.panel{fill:var(--ivory);opacity:0;transition:opacity 1.4s 4s}
+.panel{fill:var(--ivory);opacity:0;transition:opacity 1.2s .6s}
 .open .panel{opacity:.75}
-.jali{opacity:0;transition:opacity 1.6s 4.2s}.open .jali{opacity:.6}
-.inside{position:absolute;left:15%;right:15%;top:30%;bottom:6%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;text-align:center;opacity:0;transform:translateY(8px);transition:opacity 1.2s 4.8s,transform 1.2s 4.8s}
+.jali{opacity:0;transition:opacity 1.6s 1.4s}.open .jali{opacity:.6}
+.inside{position:absolute;left:15%;right:15%;top:30%;bottom:6%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;text-align:center;opacity:0;transform:translateY(4px);transition:opacity .5s .7s,transform .5s .7s}
+.caret{display:inline-block;width:2px;height:1em;margin-inline:1px;vertical-align:-.12em;background:var(--gold);animation:blink .7s steps(1) infinite}@keyframes blink{50%{opacity:0}}
 .open .inside{opacity:1;transform:none}
 .inside .fam{font-size:16.5px;font-weight:600;color:var(--ink)}.inside .nm{display:block;color:var(--rose);font-size:20px;line-height:1.25}
 .inside p{margin:0;font-style:italic;font-size:15px;line-height:1.35;color:var(--soft)}
@@ -224,7 +225,26 @@ function tick(){
   $('m').textContent=pad(Math.floor(s%3600/60));$('s').textContent=pad(s%60);$('cdmsg').textContent='';
 }
 tick();setInterval(tick,1000);
-$('lang').addEventListener('click',()=>{document.body.classList.toggle('ur');tick()});
+/* ---- the invitation writes itself, letter by letter ---- */
+let typing=null;
+function typeInvite(onEnd){
+  const ur=document.body.classList.contains('ur');
+  const els=[...document.querySelectorAll('.inside > *')].filter(e=>ur?e.hasAttribute('data-ur'):e.hasAttribute('data-en'));
+  const nodes=[];els.forEach(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n,list=[];while(n=w.nextNode())if(n.data.trim())list.push(n);
+    list.forEach(n=>{const t=n.data,a=document.createElement('span'),b=document.createElement('span');b.style.visibility='hidden';b.textContent=t;
+      n.replaceWith(a,b);nodes.push([a,b,t])})});
+  const caret=document.createElement('span');caret.className='caret';
+  let i=0,j=0,timer;
+  function finish(){clearTimeout(timer);nodes.forEach(([a,b,t])=>{if(a.isConnected)a.replaceWith(document.createTextNode(t));b.remove()});caret.remove();typing=null;onEnd&&onEnd()}
+  function step(){
+    if(i>=nodes.length){finish();return}
+    const [a,b,t]=nodes[i];
+    if(j===0)a.after(caret);
+    j+=ur?2:1;a.textContent=t.slice(0,j);b.textContent=t.slice(j);
+    if(j>=t.length){i++;j=0;timer=setTimeout(step,ur?90:120)}else timer=setTimeout(step,ur?34:26)}
+  step();typing={finish};
+}
+$('lang').addEventListener('click',()=>{if(typing)typing.finish();document.body.classList.toggle('ur');tick()});
 
 /* ---- soft daf (frame drum) rhythm, generated live: no instruments, no recording ---- */
 let ctx=null,master=null,muted=false,timer=null,verbNode=null;
@@ -311,7 +331,8 @@ $('open').addEventListener('click',()=>{startMusic();$('gate').classList.add('go
     setTimeout(()=>{rocket();go()},900);setInterval(()=>{if(document.hidden)return;rocket();go()},1700);
     setTimeout(autoScroll,8500)}
   requestAnimationFrame(()=>document.body.classList.add('open'));
-  setTimeout(()=>document.body.classList.add('done'),window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:6200)});
+  if(calm){document.body.classList.add('done');return}
+  setTimeout(()=>typeInvite(()=>setTimeout(()=>document.body.classList.add('done'),300)),800)});
 }
 </script>
 </body>
